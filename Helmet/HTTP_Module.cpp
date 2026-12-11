@@ -4,10 +4,9 @@
 #include <HTTPClient.h>
 #include <WiFiClientSecure.h>
 #include "HTTP_Module.h"
+#include "NetworkConfig.h"
 
 namespace {
-  const char *URL = "";
-
   // Hàm tạo chuỗi dấu thời gian theo định dạng YYMMDDHHMMSS
   // Tham số offset_seconds cho phép lùi thời gian về quá khứ để đồng bộ luồng HMM
   String getTimestamp(int offset_seconds = 0) {
@@ -83,7 +82,7 @@ void setupHTTP() {
 }
 
 bool sendTelemetryHTTPS(const HelmetData &helmetData, const WaistData *waistData, bool isWaistOnline) {
-  if (WiFi.status() != WL_CONNECTED) { return false; }
+  if (!HelmetNetwork::httpsConfigured() || WiFi.status() != WL_CONNECTED) { return false; }
 
   // Lấy thời gian thực hiện tại và tính toán lùi mốc thời gian
   String currentTimeLabel = getTimestamp(0);
@@ -131,7 +130,7 @@ bool sendTelemetryHTTPS(const HelmetData &helmetData, const WaistData *waistData
   jsonPayload += "}"; // Serial.println(jsonPayload);
 
   // Mã hóa URL cho chuỗi JSON và ghép nối đường dẫn
-  String requestUrl = String(URL) + urlEncode(jsonPayload);
+  String requestUrl = String(HelmetNetwork::HttpsUrlPrefix) + urlEncode(jsonPayload);
 
   // Khởi tạo đối tượng cục bộ trong từng phiên truyền
   WiFiClientSecure httpsClient;

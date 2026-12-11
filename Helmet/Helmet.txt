@@ -4,6 +4,7 @@
 #include "Data_Struct.h"
 #include "MQTT_Module.h"
 #include "HTTP_Module.h"
+#include "NetworkConfig.h"
 #include "BLE_Receiver.h"
 #include "Altitude_Module.h"
 
@@ -52,13 +53,13 @@ void processAndPublish(bool hasWaistUpdate) {
     } else {
       Serial.println(F("[MQTT] Xuất bản bản tin thất bại."));
     }
-  } else {
+  } else if (HelmetNetwork::mqttConfigured()) {
     Serial.println(F("[MQTT] Mất kết nối tới Broker, đang trong tiến trình kết nối lại..."));
   }
 
   // Kích hoạt gửi HTTPS mỗi 2 giây, ngay sau khi gói MQTT đã hoàn tất
   httpCycleCounter++;
-  if (httpCycleCounter >= 2) {
+  if (HelmetNetwork::httpsConfigured() && httpCycleCounter >= 2) {
     httpCycleCounter = 0;
     // Thực thi trong khoảng thời gian nghỉ an toàn của thiết bị waist
     unsigned long startHttp = millis();
