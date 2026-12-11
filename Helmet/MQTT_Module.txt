@@ -1,15 +1,9 @@
 #include <WiFi.h>
 #include <PubSubClient.h>
 #include "MQTT_Module.h"
+#include "NetworkConfig.h"
 
-// Cấu hình thông số mạng và MQTT Broker
 namespace {
-  const char *WIFI_SSID     = "";
-  const char *WIFI_PASSWORD = "";
-  const char *MQTT_SERVER   = "";
-  const int   MQTT_PORT     = 1883;
-  const char *MQTT_TOPIC    = "";
-
   WiFiClient espClient;
   PubSubClient mqttClient(espClient);
 
@@ -184,16 +178,19 @@ namespace {
 } // namespace
 
 void setupMQTT() {
+  if (!HelmetNetwork::wifiConfigured()) { return; }
   WiFi.mode(WIFI_STA);
-  WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+  WiFi.begin(HelmetNetwork::WiFiSsid, HelmetNetwork::WiFiPassword);
   Serial.println(F("[WiFi] Đang khởi tạo kết nối..."));
   // Cấu hình thời gian qua NTP
   configTime(7 * 3600, 0, "pool.ntp.org", "time.nist.gov");
-  mqttClient.setServer(MQTT_SERVER, MQTT_PORT);
+  if (!HelmetNetwork::mqttConfigured()) { return; }
+  mqttClient.setServer(HelmetNetwork::MqttHost, HelmetNetwork::MqttPort);
   mqttClient.setBufferSize(2048);
 }
 
 void runMQTT() {
+  if (!HelmetNetwork::mqttConfigured()) { return; }
   if (!mqttClient.connected()) {
     handleReconnection();
   } else {
@@ -211,7 +208,7 @@ bool publishTelemetryMQTT(const HelmetData &helmetData, const WaistData *waistDa
   const size_t payloadLength = counter.count;
 
   // Bắt đầu phiên xuất bản với độ dài xác định (QoS 0)
-  if (!mqttClient.beginPublish(MQTT_TOPIC, payloadLength, false)) { return false; }
+  if (!mqttClient.beginPublish(HelmetNetwork::MqttTopic, payloadLength, false)) { return false; }
 
   // Truyền dữ liệu trực tiếp qua socket bằng bộ đệm phân đoạn
   MqttChunkedPrint sink(mqttClient);
